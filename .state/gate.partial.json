@@ -8,14 +8,14 @@
   "ran": [
     "L3"
   ],
-  "checked_at": "2026-11-02T03:23:30+0800",
+  "checked_at": "2026-11-02T19:39:20+0800",
   "gates": [
     {
       "level": "L3",
       "name": "类型",
       "passed": true,
       "returncode": 0,
-      "duration_s": 3.578,
+      "duration_s": 9.687,
       "output": ""
     }
   ]
