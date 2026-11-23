@@ -6,7 +6,7 @@
 
 ## 1. 谁起服务：外部起，本仓不自起
 
-本仓 **没有** globalSetup/webServer 自动起服。四个被测进程由运行环境（本机终端或
+本仓 **没有** globalSetup/webServer 自动起服。五个被测进程由运行环境（本机终端或
 CI 脚本）事先起好；没起 → Playwright 报 connection refused，**这是环境错误，
 不是用例失败**，修环境而不是改用例。
 
@@ -18,11 +18,12 @@ mock-friendly 语义（不起服时门禁照常可跑，E2E 用例仅在显式�
 | 序 | 仓 | 端口 | 命令（仓根） | 前置 |
 |---|---|---|---|---|
 | 1 | saas-identity-platform-nextjs | 5101 | `npm run dev` | saas_dev 库在位（migrate + `node scripts/seed-db.mjs`）——**lab 登录的 IdP** |
-| 2 | lab-management-system-nextjs | 5201 | `npm run dev` | PG 库在位（migrate + seed，见 §3.5）；依赖 5101 |
-| 3 | lab-management-system-react | 5202 | `npm run dev` | nextjs 在跑 |
-| 4 | lab-management-system-vue | 5203 | `npm run dev` | nextjs 在跑 |
+| 2 | lab-management-system-rules | 5214 | `npm run dev` | lab_dev 库在位（drizzle）——**nextjs 浏览器 rules 域直连后端**（2026-11-24 直连批起，data-entry/catalog/standards 面依赖；CORS 白名单含 localhost:5201） |
+| 3 | lab-management-system-nextjs | 5201 | `npm run dev` | PG 库在位（migrate + seed，见 §3.5）；依赖 5101 + 5214 |
+| 4 | lab-management-system-react | 5202 | `npm run dev` | nextjs 在跑 |
+| 5 | lab-management-system-vue | 5203 | `npm run dev` | nextjs 在跑 |
 
-健康检查：nextjs `GET :5201/api/health` 返回 200。API base = `http://localhost:5201/api`（e2e env `E2E_API_BASE_URL`）。
+健康检查：nextjs `GET :5201/api/health` 返回 200；rules `GET :5214/healthz` 返回 200。API base = `http://localhost:5201/api`（e2e env `E2E_API_BASE_URL`）。
 **saas 5101 是隐藏依赖**：lab-nextjs `/api/auth/login` 代理到 saas IdP（`SAAS_IDP_URL`），5101 没起/5xx/超时 → 全部用例挂死在 loginAndSeed（502 SAAS_UNAVAILABLE）。saas_dev 库被清空时表现为 401 INVALID_CREDENTIALS（不是 502/429）——恢复：`cd saas-identity-platform-nextjs && node scripts/seed-db.mjs`（幂等；alice/dev123456 等 5 用户 3 租户）。2026-11-02 实证：杀 saas 栈前先确认 lab e2e 不在跑。
 
 2026-09-17 msw 仓已删（剔除设计 Phase 4 提前）：API 后端从 msw :5200 切到真
