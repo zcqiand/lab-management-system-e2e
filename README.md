@@ -1,5 +1,7 @@
 # 建筑工程实验室管理系统前端E2E一致性
 
+简体中文 | [繁體中文](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md)
+
 同一套 Playwright 用例，参数化三个前端地址（react/vue/nextjs）——验证三端交互、状态与异常路径对用户不可区分（ADR-0030；lab 家族落地见 ADR-0033 阶段三）。
 
 本仓为《（书稿信息待补）》案例（待补）的可运行配套工程，是书稿代码块的 **source of truth**。
