@@ -1,45 +1,45 @@
-# 建筑工程实验室管理系统前端E2E一致性
+# Construction Engineering Lab Management System Frontend E2E Consistency
 
-简体中文 | [繁體中文](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md)
+English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-同一套 Playwright 用例，参数化三个前端地址（react/vue/nextjs）——验证三端交互、状态与异常路径对用户不可区分（ADR-0030；lab 家族落地见 ADR-0033 阶段三）。
+One set of Playwright cases, parameterized over three frontend addresses (react/vue/nextjs) — verifying that interactions, states, and error paths are indistinguishable to the user across the three frontends (ADR-0030; for the lab family rollout see ADR-0033 Phase 3).
 
-本仓为《（书稿信息待补）》案例（待补）的可运行配套工程，是书稿代码块的 **source of truth**。
+This repository is the runnable companion project for the case (TBD) of the book "(book info TBD)" and serves as the **source of truth** for the book's code blocks.
 
-## 快速开始
+## Quick Start
 
 ```bash
-npm install                 # 安装依赖（registry 走 npmmirror）
-cp .env.example .env.local  # 填真值（fail-fast，禁兜底）
-# 外部起好 4 个被测进程（nextjs:5201 真 API 后端 + rules:5214 浏览器直连后端 + react:5202 + vue:5203；另有 saas:5101 隐藏 IdP 依赖）+ migrate/seed 灌好的 PG 库
-# 起服约定见 docs/conventions/e2e-runtime.md
-npm run e2e                 # 三 project 各跑一遍同一套 spec
+npm install                 # Install dependencies (registry via npmmirror)
+cp .env.example .env.local  # Fill in real values (fail-fast, no fallbacks)
+# Start the 4 target processes externally (nextjs:5201 real API backend + rules:5214 browser-direct backend + react:5202 + vue:5203; plus a hidden saas:5101 IdP dependency) + a PG database loaded via migrate/seed
+# For service startup conventions see docs/conventions/e2e-runtime.md
+npm run e2e                 # Run the same spec once per project across the three projects
 ```
 
-## 功能特性
+## Features
 
-按特性分点描述核心功能（见 `docs/functions/function-tree.md`）。
+Describe the core features point by point (see `docs/functions/function-tree.md`).
 
-## 技术栈
+## Tech Stack
 
-| 技术 | 版本 |
+| Technology | Version |
 | :--- | :--- |
-| Playwright（@playwright/test） | ^1.63.0 |
+| Playwright (@playwright/test) | ^1.63.0 |
 | TypeScript | ^7.0.2 |
 
-> 依赖版本与 `version-lock.json` 的 `version_lock` 一致，不引入 lock 外的库。
+> Dependency versions match the `version_lock` in `version-lock.json`; no libraries outside the lock are introduced.
 
-## 配套书籍及章节映射
+## Companion Book and Chapter Mapping
 
-| 章 | 主题 | 对应源文件 |
+| Chapter | Topic | Source files |
 | :--- | :--- | :--- |
-| （待补） | | |
+| (TBD) | | |
 
-## 快速链接
+## Quick Links
 
-- [CLAUDE.md](CLAUDE.md) — 开发约定与编码规范
-- [系统架构.md](docs/ARCHITECTURE.md) — 结构 / 边界 / 数据流 / 决策
-- [功能规格.md](docs/functions/function-tree.md) — 功能名称、描述与验收标准
-- [E2E 运行时约定](docs/conventions/e2e-runtime.md) — 起服清单 / env / 数据生命周期
-- [未来开发计划](PLAN.md) — 待办与迭代方向
-- [更新日志](CHANGELOG.md) — 版本变更记录
+- [CLAUDE.md](CLAUDE.md) — Development conventions and coding standards
+- [System Architecture](docs/ARCHITECTURE.md) — Structure / boundaries / data flow / decisions
+- [Function Spec](docs/functions/function-tree.md) — Feature names, descriptions, and acceptance criteria
+- [E2E Runtime Conventions](docs/conventions/e2e-runtime.md) — Startup checklist / env / data lifecycle
+- [Future Development Plan](PLAN.md) — Backlog and iteration direction
+- [Changelog](CHANGELOG.md) — Version change history
