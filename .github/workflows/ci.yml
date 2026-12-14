@@ -110,10 +110,11 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d saas_e2e -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\""
       - name: Migrate + seed saas DB
         run: |
-          cd ../saas-identity-platform-shared && \
-            DATABASE_URL=postgresql://postgres:postgres@localhost:5432/saas_e2e \
-            PG_HOST=localhost PG_PORT=5432 PG_USER=postgres PG_PASSWORD=postgres PG_DATABASE=saas_e2e \
-            node scripts/migrate-db.mjs && node scripts/seed-db.mjs
+          # export 形式：VAR=x cmd1 && cmd2 的前缀只作用第一条命令（migrate 吃到
+          # seed 没吃到，run 49187907016 实锤「DATABASE_URL env required」）
+          export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/saas_e2e
+          export PG_HOST=localhost PG_PORT=5432 PG_USER=postgres PG_PASSWORD=postgres PG_DATABASE=saas_e2e
+          cd ../saas-identity-platform-shared && node scripts/migrate-db.mjs && node scripts/seed-db.mjs
       - name: Start saas IdP :5101
         run: |
           cd ../saas-identity-platform-nextjs
