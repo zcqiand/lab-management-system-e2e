@@ -48,6 +48,14 @@ jobs:
             git clone --depth 1 "https://github.com/zcqiand/lab-management-system-$repo.git" "../lab-management-system-$repo"
           done
 
+      # saas IdP 基座（REQ-2026-044 批③ 2026-12-14，镜像 CT CI 批② 正典形状——
+      # nextjs .env.example LAB_SAAS_BASE_URL 指 :5101，REQ-2026-023 起登录代理
+      # saas IdP，CI 无 IdP = purge/登录链 502 连红，dispatch 49183784061 实锤）
+      - name: Checkout saas IdP siblings
+        run: |
+          git clone --depth 1 https://github.com/zcqiand/saas-identity-platform-shared.git ../saas-identity-platform-shared
+          git clone --depth 1 https://github.com/zcqiand/saas-identity-platform-nextjs.git ../saas-identity-platform-nextjs
+
       - name: Install all
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
@@ -55,16 +63,21 @@ jobs:
             (cd ../lab-management-system-$repo && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund))
           done
 
+      - name: Install saas IdP siblings dependencies
+        run: |
+          cd ../saas-identity-platform-shared && npm ci --ignore-scripts --no-audit --no-fund
+          cd ../saas-identity-platform-nextjs && npm ci --no-audit --no-fund
+
       - name: Install chromium
         run: npx playwright install --with-deps chromium
 
       # CI 无 .env.local（gitignored）——按各仓 .env.example 契约生成，API base 全指真 lab-nextjs :5201
       - name: Write env files
         run: |
-          # lab-nextjs：ADR-0019 fail-fast key 全套来自 .env.example（SSO 指向不存在的
-          # :5101 → serviceLogin warn + 空菜单快照，登录主流程不受影响）；DB 换 scratch 库、
-          # API base 同源。用 sed 锚定整行改值——append 同 key 行在 dotenv 里是 last-wins
-          # 赌博，不赌（deploy-script-append_if_missing 教训的同族坑）。
+          # lab-nextjs：ADR-0019 fail-fast key 全套来自 .env.example（LAB_SAAS_* 指向
+          # 上方真 saas IdP :5101 基座——REQ-2026-023 起登录代理 IdP，无 IdP=登录链
+          # 502 连红）；DB 换 scratch 库、API base 同源。用 sed 锚定整行改值——append
+          # 同 key 行在 dotenv 里是 last-wins 赌博，不赌（deploy-script-append_if_missing 教训的同族坑）。
           cp ../lab-management-system-nextjs/.env.example ../lab-management-system-nextjs/.env.local
           sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://postgres:postgres@localhost:5432/lab_e2e|' \
             ../lab-management-system-nextjs/.env.local
@@ -89,6 +102,38 @@ jobs:
           (cd ../lab-management-system-shared && \
             DATABASE_URL="$E2E_DATABASE_URL" node scripts/migrate-db.mjs && \
             DATABASE_URL="$E2E_DATABASE_URL" node scripts/seed-db.mjs)
+
+      # ── saas IdP 基座（镜像 CT CI 批② 形状：独立 scratch 库 saas_e2e 不碰 lab_e2e）─
+      - name: Create saas scratch DB
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d lab_e2e -c "CREATE DATABASE saas_e2e"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d saas_e2e -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\""
+      - name: Migrate + seed saas DB
+        run: |
+          cd ../saas-identity-platform-shared && \
+            DATABASE_URL=postgresql://postgres:postgres@localhost:5432/saas_e2e \
+            PG_HOST=localhost PG_PORT=5432 PG_USER=postgres PG_PASSWORD=postgres PG_DATABASE=saas_e2e \
+            node scripts/migrate-db.mjs && node scripts/seed-db.mjs
+      - name: Start saas IdP :5101
+        run: |
+          cd ../saas-identity-platform-nextjs
+          mkdir -p ../lab-management-system-e2e/.runtime-logs
+          nohup env \
+            DATABASE_URL=postgresql://postgres:postgres@localhost:5432/saas_e2e \
+            JWT_SIGNING_KEY=ci-saas-jwt-secret-phase2-0123456789abcdef \
+            JWT_ISSUER=saas-identity-platform \
+            JWT_AUDIENCE=saas-identity-platform-clients \
+            JWT_TTL_SECONDS="3600" \
+            npm run dev > ../lab-management-system-e2e/.runtime-logs/saas-idp.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:5101/api/health; then
+              echo "saas IdP :5101 healthy"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::saas IdP healthcheck failed within 90s"
+          tail -n 30 ../lab-management-system-e2e/.runtime-logs/saas-idp.log || true
+          exit 1
 
       - name: Start 4 servers
         run: |
