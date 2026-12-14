@@ -84,7 +84,12 @@ jobs:
           sed -i 's|^NEXT_PUBLIC_API_BASE_URL=.*|NEXT_PUBLIC_API_BASE_URL=|' \
             ../lab-management-system-nextjs/.env.local
           for repo in react vue; do
-            printf 'VITE_API_BASE_URL=http://localhost:5201\nVITE_LAB_RULES_API_URL=http://localhost:5214\n' \
+            # VITE_SAAS_CLIENT_ID 必须在列（ADR-0019 fail-fast）：react/vue LoginPage
+            # 模块初始化只查 undefined 即 throw；react App.tsx eager import LoginPage
+            # → 整 app 死（38 用例元素全找不到），vue 懒加载仅 /login 死（3 用例）——
+            # CI 全新克隆无本地 .env.local 兜底，run 49192584689 实锤；本地 sim
+            # （fresh clone+同款 env）复现→补键 2/2 绿定性。
+            printf 'VITE_API_BASE_URL=http://localhost:5201\nVITE_LAB_RULES_API_URL=http://localhost:5214\nVITE_SAAS_CLIENT_ID=lab-management\n' \
               > ../lab-management-system-$repo/.env.local
           done
           # lab-rules：REQ-2026-044 批③后 M06/M04 前端直连 rules，e2e 全链需 rules 在场。
