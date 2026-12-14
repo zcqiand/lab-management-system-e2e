@@ -161,6 +161,18 @@ jobs:
       - name: Run e2e
         run: npm run e2e
 
+      # backend-logs（2026-12-14 REQ-2026-044 批③，镜像 CT ci.yml 同名件）：
+      # 登录 500 / 前端假死类 CI-only 故障没有后端日志只能盲猜（run 49188539790
+      # 「API 登录应 200」实付）——失败时把 5 进程 log 全量上传。
+      - name: Upload backend logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-logs
+          path: .runtime-logs/*
+          if-no-files-found: error
+          include-hidden-files: true
+
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
