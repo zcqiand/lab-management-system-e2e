@@ -1,12 +1,14 @@
-// M95.F02.I11 Summary 用例（覆盖 BASE M05.F01 现状面）。已查实三端锚（2026-09-22 recon）：
-//   - 三端均 [data-fn="M05.F01.I01"]，同名异义（react/vue=根容器，nextjs=汇总表 section）——
-//     容器可见性断言可直接共用；
+// M95.F02.I11 Summary 用例（覆盖 BASE M05.F01 现状面）。已查实三端锚（2026-09-22 recon，
+// 2026-12-14 批③复跑对齐更新）：
+//   - react/vue=[data-fn="M05.F01.I01"] 汇总表（react/nextjs 真 <table>、vue [role=table]）；
+//   - **nextjs I01 已整体退役（2026-11-28 用户指令：汇总表+见证取样跟踪下线，只留
+//     核心指标 I03+任务状态 I04；nextjs 仓 9577089）**——AC-1 按端分叉：nextjs 断言
+//     退役面（I01 锚不存在 + 仪表盘指标在位），react/vue 断言汇总表；
 //   - 汇总表列头由后端 data.columns 动态渲染（三端同构）——禁逐字列头，断言表头/行在位；
-//   - 统计面分歧：react/vue=[data-fn="M05.F01.I02"] 统计卡 grid（合同数/接样数/样品数/待办任务/
-//     按状态分布）；nextjs=I02 仪表盘容器 + I03 指标卡（data-testid=dashboard-metrics，今日试验
-//     总数）+ I04 漏斗（data-testid=dashboard-funnel，待取样/已收样/…）——按 project 分叉断言；
-//   - 禁数字 parity 断言：nextjs /api/summary[/stats] 读 msw fixtures 不读 DB（登记后端批），
-//     react/vue 实算——跨端数字必不同源，只断结构与在位性。
+//   - 统计面分歧：react/vue=[data-fn="M05.F01.I02"] 统计卡 grid（合同数/接样数/样品数/
+//     待办任务/按状态分布）；nextjs=I02 仪表盘容器 + I03 指标卡（data-testid=dashboard-metrics）
+//     + I04 漏斗（data-testid=dashboard-funnel）——按 project 分叉断言；
+//   - 禁数字 parity 断言：跨端数字不同源，只断结构与在位性。
 // 偏离登记（2026-09-22 实测，对 brief 骨架的增补，均沿家族先例）：
 //   ① 原 installCorsBridge 测试缝已删（2026-09-22 CORS 治本：lab-nextjs
 //     src/middleware.ts 落地 LAB_CORS_ALLOWED_ORIGINS，跨源直连不再被拦）。
@@ -44,6 +46,14 @@ function dataRows(table: ReturnType<Page["locator"]>) {
 }
 
 test("AC-1 /summary 汇总表结构与种子行在位 M95.F02.I11 覆盖 M05.F01.I01", async ({ page }) => {
+  if (test.info().project.name === "nextjs") {
+    // nextjs I01 退役（2026-11-28 用户指令）：断言退役面——I01 锚不存在，
+    // 仪表盘指标/漏斗在位（退役后页面唯一活体）。
+    await expect(page.locator('[data-fn="M05.F01.I01"]')).toHaveCount(0);
+    await expect(page.locator('[data-fn="M05.F01.I02"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-testid="dashboard-metrics"]')).toBeVisible();
+    return;
+  }
   await expect(page.locator('[data-fn="M05.F01.I01"]')).toBeVisible({ timeout: 15_000 });
   // 列头动态渲染：断言表头单元格非空 + 至少一行数据（结构性断言，禁逐字列头/禁计数）
   const table = summaryTable(page);

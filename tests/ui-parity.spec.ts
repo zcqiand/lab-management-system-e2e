@@ -9,6 +9,8 @@ test("AC-1 合同表头三端全等 M95.F02.I08 覆盖 M02.F01.I01", async ({ pa
   await page.goto("/contracts");
   await expect(fnRow(page, "M02.F01.I01").first()).toBeVisible({ timeout: 15_000 });
   // superset 表头：react/nextjs 真 thead th；vue shadcn 迁移后 div[role=columnheader]
+  // 日期列文案=签订日期（2026-12-12 用户裁定：签订日期紧跟合同编号；字段线名
+  // entrustedDate 不变——nextjs/vue 已落地，react 补齐前本断言对 react 落红）
   const headers = await page.locator('thead th, [role="columnheader"]').allTextContents();
   expect(headers.map((h) => h.trim())).toEqual([
     "合同编号",
@@ -16,7 +18,7 @@ test("AC-1 合同表头三端全等 M95.F02.I08 覆盖 M02.F01.I01", async ({ pa
     "委托单位",
     "见证人",
     "状态",
-    "委托日期",
+    "签订日期",
     "操作",
   ]);
 });

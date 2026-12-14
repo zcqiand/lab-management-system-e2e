@@ -9,5 +9,13 @@
 
 ## [Unreleased]
 
+- test(report-workflow): 16 连红根修三连（2026-12-14 批③ e2e 复跑，三端 24/24 绿实证）——①首行断言竞态：`toBeVisible` 对「加载中…」占位行即真 + `textContent` 只读一次抢在数据水合前（nextjs 8 连红形状「行文本应含 WS-*：加载中...」）→ 改 `toContainText(/WS-…/)` 重试断言等真数据；②行锚过时：react 数据行已不带 `data-fn`（FlowStagePage 行级锚只剩查看详情/提交钮），`fnRows` 的容器后代臂 `[data-fn] tr` 把表头混进来且 DOM 序在前（56 次重试全命中表头）→ 三端锚位实测分歧落 `firstRow`：vue=行级 `fnRow`（ReportPhasePage TableRow :data-fn=i01），nextjs/react=容器内 `tbody tr`（表头在 thead 不混）；③act 锚翻转：react `M03.F05.I02` 现为行级「查看详情」（点它导航离页，act 永不发出）→ react act 走行级 `nextActionFn`（I07；「退回」钮无 data-fn 不致误点），批量勾选路径仅保留 vue。伴生取证：网络层无挂起（响应级 A/B 对照 200/total=25，此前 DBG「REQ 发出 RES 不回」为 dev 编译负载伪影）。
+- test(ui-parity): AC-1 合同表头期望 委托日期→签订日期（2026-12-12 用户裁定三端对齐收尾）——nextjs/vue 已落地裁定，react 为漂移端（app 侧随批补齐 src/features/contracts/ContractsList.tsx 表头+表单 label）；字段线名 entrustedDate 三端不变。
+- chore: techreq/report-workflow DEBUG-PROBE 取证块拆除 + `_netprobe`/`_rw-copy` 临时 spec 删除（根因收口件）。
+- test(dict-crud): 两级树 helper 重写（2026-12-12 码表页左树两级化适配）+ nextjs 水合重挂竞态等待（SSR 首屏树带数据→hydration 重挂清空→重灌，等计数非零且稳定再分派）；三端 9/9 绿。
+- fix(test): login.spec AC-2 配套——nextjs 登录页 state mismatch 分支 StrictMode 重入回归根修在 app 仓（lab-nextjs 同批 commit），e2e 侧 nextjs 3/3 绿实证。
+
 - test(session): AC-2 登出步骤 nextjs 分支改两步点击（2026-11-18 随 lab nextjs 用户菜单下拉化）——登出收进用户菜单后 `user-menu-logout` 初始不在 DOM，先点 `user-menu-trigger` 开菜单再点菜单项；react/vue 独立登出按钮 superset 直点不变。session.spec nextjs project 2 passed 实证。
 - chore(rename): 系统显示名统一（suite 全家族批）——「实验室管理系统」→「建筑工程实验室管理系统」；「身份平台」名称位（标题/品牌/包描述/UI 标签）→「SaaS 多租户多应用身份平台」，行文短称保留。同批兄弟仓同节奏提交。
+- test(techreq): techreq-crud nextjs 分支创建流重锚（2026-12-14 REQ-2026-044 批③ e2e 复跑定性）——(a) rules POST dup 预查按 9 键（三段键+6 变体列，REQ-2026-043 语义），固定选首项变体撞种子行 400 → 检测参数随机抽+保存失败换参重试；(b) rules DELETE 只删 '' 哨兵行（sentinelWhere，变体族保留）→ 四码表全部不选建哨兵行；(c) nextjs 二级树 toggleExpand 是开关 → `li:has(> button)` 读展开态防收起；行可见改走「点子树标准节点落 (obj,std) 双过滤键」。
+- test(data-entry): data-entry 录入控件双形态适配（2026-12-14 批③复跑定性，非批回归）——DynamicFormRenderer 双路（ADR-0056 schema 派发）：plain=无 interface 绑定通用采集卡（placeholder 录入检测结果）；schema=绑定专属卡（input[aria-label=第 N 行 …]，值存 record.data）。种子 pi_interfaces 播种覆盖扩张（R 批，2026-11-30~12-02）后 data_entry 面实际全走 schema 形态（批②期间 e2e-batch2-run.log 已同形状红，nextjs+react 同实锤）——findEntryControl 双形态分派+轮询等待，schema 路径按 aria-label 回读，plain 路径保留作三端回退（vue 未接 schema 时仍走旧路）。

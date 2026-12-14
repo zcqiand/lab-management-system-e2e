@@ -42,16 +42,16 @@ jobs:
       # 被测仓 + shared（种子/迁移权威源）作为 sibling checkout（起服约定见 docs/conventions/e2e-runtime.md）。
       # 不用 actions/checkout：v4 拒绝 workspace 外路径（v0.1.0 run #34756944347 的
       # 失败根因），git clone 到 ../ 与本机 dev 布局逐字一致，下游 ../ 引用零改动。
-      - name: Checkout siblings (shared/nextjs/react/vue)
+      - name: Checkout siblings (shared/rules/nextjs/react/vue)
         run: |
-          for repo in shared nextjs react vue; do
+          for repo in shared rules nextjs react vue; do
             git clone --depth 1 "https://github.com/zcqiand/lab-management-system-$repo.git" "../lab-management-system-$repo"
           done
 
       - name: Install all
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
-          for repo in shared nextjs react vue; do
+          for repo in shared rules nextjs react vue; do
             (cd ../lab-management-system-$repo && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund))
           done
 
@@ -71,9 +71,15 @@ jobs:
           sed -i 's|^NEXT_PUBLIC_API_BASE_URL=.*|NEXT_PUBLIC_API_BASE_URL=|' \
             ../lab-management-system-nextjs/.env.local
           for repo in react vue; do
-            printf 'VITE_API_BASE_URL=http://localhost:5201\n' \
+            printf 'VITE_API_BASE_URL=http://localhost:5201\nVITE_LAB_RULES_API_URL=http://localhost:5214\n' \
               > ../lab-management-system-$repo/.env.local
           done
+          # lab-rules：REQ-2026-044 批③后 M06/M04 前端直连 rules，e2e 全链需 rules 在场。
+          # JWT secret/issuer 与 nextjs .env.example 同字面值 → 验签同源 by construction。
+          # rules dev 脚本读 .env（--env-file-if-exists=.env），写 .env 非 .env.local。
+          cp ../lab-management-system-rules/.env.example ../lab-management-system-rules/.env
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://postgres:postgres@localhost:5432/lab_e2e|' \
+            ../lab-management-system-rules/.env
           cp .env.test .env.local
           echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}" >> .env.local
 
@@ -84,10 +90,11 @@ jobs:
             DATABASE_URL="$E2E_DATABASE_URL" node scripts/migrate-db.mjs && \
             DATABASE_URL="$E2E_DATABASE_URL" node scripts/seed-db.mjs)
 
-      - name: Start 3 servers
+      - name: Start 4 servers
         run: |
           mkdir -p .runtime-logs
           PIDS=()
+          (cd ../lab-management-system-rules && nohup npm run dev > "$OLDPWD/.runtime-logs/rules.log" 2>&1) & PIDS+=($!)
           (cd ../lab-management-system-nextjs && nohup npm run dev > "$OLDPWD/.runtime-logs/nextjs.log" 2>&1) & PIDS+=($!)
           (cd ../lab-management-system-react && nohup npm run dev > "$OLDPWD/.runtime-logs/react.log" 2>&1) & PIDS+=($!)
           (cd ../lab-management-system-vue && nohup npm run dev > "$OLDPWD/.runtime-logs/vue.log" 2>&1) & PIDS+=($!)
@@ -100,9 +107,10 @@ jobs:
             done
             echo "$1 FAILED"; tail -40 .runtime-logs/*.log; return 1
           }
-          healthcheck nextjs http://localhost:5201/api/health
-          healthcheck react  http://localhost:5202/login
-          healthcheck vue    http://localhost:5203/login
+          healthcheck rules   http://localhost:5214/healthz
+          healthcheck nextjs  http://localhost:5201/api/health
+          healthcheck react   http://localhost:5202/login
+          healthcheck vue     http://localhost:5203/login
 
       - name: Run e2e
         run: npm run e2e

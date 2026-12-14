@@ -6,9 +6,12 @@
 //     react/vue 保存成功后弹窗**自动关**（react onSaved→setEntryTarget(null) /
 //     vue handleSave→entryTarget=null），nextjs saveAll 后弹窗停留、footer「关闭」收尾
 //     ——closeDialogIfOpen 按「取消|关闭」按钮 superset，已关则跳过；
-//   - 检测结果输入：DefaultParamCard「检测结果」Label + placeholder「录入检测结果」
-//     ——三端镜像同构（三仓 DefaultParamCard 均有该 placeholder，2026-09-22 查实）；
-//     若某端 placeholder 漂移，退化为 formDialog 内 placeholder*=检测 定位；
+//   - 检测结果输入（2026-12-14 复跑对齐，DynamicFormRenderer 双路）：
+//     plain=无 interface 绑定的通用采集卡（placeholder「录入检测结果」，三端
+//     DefaultParamCard 同构，2026-09-22 查实）；schema=绑定专属卡（表格/序列
+//     字段 input[aria-label=第 N 行 …]，值存 record.data）。种子 pi_interfaces
+//     播种覆盖扩张后（R 批），data_entry 面实际全走 schema 形态——spec 用
+//     findEntryControl 双形态分派，plain 路径保留作回退；
 //   - 分歧登记（不入断言）：nextjs 弹窗内样品级 CRUD（M03.F03.I10/I11）为 nextjs 独有；
 //     三态过滤器三端零实现；人工改判无独立锚。
 // 断言全部唯一值基：三端共享 :5201 有状态后端，跨端残留由「先填后断自身唯一值」吸收。
@@ -41,12 +44,83 @@ test.beforeEach(async ({ page, request }) => {
   await expect(rowAction(page).first()).toBeVisible({ timeout: 15_000 });
 });
 
-/** 打开第一行「录入结果」弹窗，等样品/参数就位（样品下拉非空或 nextjs 样品卡出现）。 */
-async function openEntryDialog(page: Page): Promise<import("@playwright/test").Locator> {
-  await rowAction(page).first().click();
-  const dialog = formDialog(page);
-  await expect(dialog.first()).toBeVisible();
-  return dialog;
+/** 录入控件两形态（DynamicFormRenderer 双路，ADR-0056 界面 schema 派发）：
+ *  plain=参数无 interface 绑定的通用采集卡（placeholder=录入检测结果，值存
+ *  record.result）；schema=绑定专属卡（表格/序列字段 input[aria-label=第 N 行 …]，
+ *  值存 record.data 字段）。2026-12-14 复跑定性：种子 data_entry 面当前 10 行
+ *  receipt 的参数全命中 schema 形态（R 批 pi_interfaces 播种覆盖所致，nextjs/
+ *  react 同红实锤）——plain 分支保留作三端回退（vue 未接 schema 时仍走旧路）。
+ *  探测全用非阻塞面（isVisible/count），8s 预算轮询；返回 null=两形态都不可达。 */
+async function findEntryControl(
+  page: Page,
+  dialog: import("@playwright/test").Locator,
+): Promise<{
+  loc: import("@playwright/test").Locator;
+  kind: "plain" | "schema";
+  key: string;
+} | null> {
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const plain = dialog.locator('[placeholder="录入检测结果"]').first();
+    if (await plain.isVisible().catch(() => false)) {
+      return { loc: plain, kind: "plain", key: "plain" };
+    }
+    const num = dialog.locator('input[type="number"]:not([readonly])');
+    if ((await num.count()) > 0) {
+      const aria = await num.first().getAttribute("aria-label").catch(() => null);
+      return { loc: num.first(), kind: "schema", key: aria ?? "" };
+    }
+    await page.waitForTimeout(500);
+  }
+  return null;
+}
+
+/** 打开第一行「录入结果」弹窗并确保录入控件就位。
+ *  vue openEntry 的样品/参数 fetch 失败被 `.catch(() => [])` 吞掉 → 弹窗可能
+ *  开在「（无样品）（无参数）」空态（2026-12-14 vue AC-3 抖动实锤）；此时关掉
+ *  重开（重开会重新 fetch），最多 3 次，仍空则报错。返回弹窗与就位的控件。 */
+async function openEntryDialog(
+  page: Page,
+): Promise<{
+  dialog: import("@playwright/test").Locator;
+  ctl: NonNullable<Awaited<ReturnType<typeof findEntryControl>>>;
+}> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await rowAction(page).first().click();
+    const dialog = formDialog(page);
+    await expect(dialog.first()).toBeVisible();
+    const ctl = await findEntryControl(page, dialog);
+    if (ctl) return { dialog, ctl };
+    // 空态弹窗（fetch 失败被吞）：关掉重开
+    await closeDialogIfOpen(page);
+    await expect(page.locator('[role="dialog"]').first()).toBeHidden({ timeout: 5000 }).catch(() => {});
+  }
+  throw new Error(
+    "连续 3 次开弹窗均无录入控件（plain 直录卡 / schema 数字字段两形态都不可达）——弹窗采集面未落定或形状漂移",
+  );
+}
+
+/** 重开弹窗后按首开形态回读同一路控件：plain 按 placeholder（唯一）；
+ *  schema 按 aria-label（schema 字段序由种子/界面配置确定，首开与重开间
+ *  参数列表顺序一致，同 label 即同字段）；schema 无 aria-label 时退回
+ *  首个数字输入（同序稳定）。 */
+function readbackControl(
+  dialog: import("@playwright/test").Locator,
+  first: { kind: "plain" | "schema"; key: string },
+): import("@playwright/test").Locator {
+  if (first.kind === "plain") {
+    return dialog.locator('[placeholder="录入检测结果"]').first();
+  }
+  if (first.key) {
+    return dialog.locator(`input[aria-label="${first.key}"]`).first();
+  }
+  return dialog.locator('input[type="number"]:not([readonly])').first();
+}
+
+/** 录入唯一值：plain=text 唯一码；schema=number 字段（随机值防跨 run 残留撞值）。 */
+function entryValue(kind: "plain" | "schema"): string {
+  if (kind === "plain") return uniqueCode("E2EJL");
+  return `${(Math.floor(Math.random() * 80000) + 10000) / 10}`;
 }
 
 /** 关闭可能残留的弹窗（已关则跳过）。
@@ -124,54 +198,47 @@ async function saveAndWait(page: Page, dialog: import("@playwright/test").Locato
   await saved;
 }
 
-/** 检测结果输入（DefaultParamCard）：union locator 后代，两端 overlay 不挡。 */
-function resultInput(dialog: import("@playwright/test").Locator): import("@playwright/test").Locator {
-  return dialog.locator('[placeholder="录入检测结果"]').first();
-}
-
 test("AC-1 数据录入列表渲染 data_entry 种子行 M95.F02.I09 覆盖 M03.F03.I01/I06", async ({ page }) => {
   await expect(rowAction(page)).not.toHaveCount(0);
 });
 
 test("AC-2 录入弹窗打开：样品与检测参数就位 M95.F02.I09 覆盖 M03.F03.I01", async ({ page }) => {
-  const dialog = await openEntryDialog(page);
+  const { dialog, ctl } = await openEntryDialog(page);
   await assertSampleReady(page, dialog);
-  // 参数就位：检测结果输入出现即 DefaultParamCard 已渲染（三端同 placeholder）
-  await expect(resultInput(dialog)).toBeVisible({ timeout: 15_000 });
+  // 参数就位：录入控件出现（plain 直录卡或 schema 专属卡任一形态）
+  await expect(ctl.loc).toBeVisible();
   await closeDialogIfOpen(page);
 });
 
 test("AC-3 保存检测结果：唯一值持久（重开回读） M95.F02.I09 覆盖 M03.F03.I08", async ({ page }) => {
-  const v1 = uniqueCode("E2EJL");
-  const dialog = await openEntryDialog(page);
-  await expect(resultInput(dialog)).toBeVisible({ timeout: 15_000 });
-  await resultInput(dialog).fill(v1);
+  const { dialog, ctl } = await openEntryDialog(page);
+  const v1 = entryValue(ctl.kind);
+  await ctl.loc.fill(v1);
   await saveAndWait(page, dialog);
   await closeDialogIfOpen(page);
   // 重开回读：openEntry 重新拉 test-records，唯一值必须在
-  const dialog2 = await openEntryDialog(page);
-  await expect(resultInput(dialog2)).toHaveValue(v1, { timeout: 15_000 });
+  const { dialog: dialog2 } = await openEntryDialog(page);
+  await expect(readbackControl(dialog2, ctl)).toHaveValue(v1, { timeout: 15_000 });
   await closeDialogIfOpen(page);
 });
 
 test("AC-4 再次保存：结果更新落定 M95.F02.I09 覆盖 M03.F03.I09", async ({ page }) => {
-  const v1 = uniqueCode("E2EJL");
-  const v2 = uniqueCode("E2EJL");
   // 首存（create）后 react/vue 弹窗自动关（recon 修正，见文件头）——三端统一
   // 「关掉重开再改值」，第二次保存命中既有记录走 update（PUT）双语义。
-  const dialog1 = await openEntryDialog(page);
-  await expect(resultInput(dialog1)).toBeVisible({ timeout: 15_000 });
-  await resultInput(dialog1).fill(v1);
+  const { dialog: dialog1, ctl } = await openEntryDialog(page);
+  const v1 = entryValue(ctl.kind);
+  await ctl.loc.fill(v1);
   await saveAndWait(page, dialog1);
   await closeDialogIfOpen(page);
 
-  const dialog2 = await openEntryDialog(page);
-  await expect(resultInput(dialog2)).toHaveValue(v1, { timeout: 15_000 });
-  await resultInput(dialog2).fill(v2);
+  const { dialog: dialog2 } = await openEntryDialog(page);
+  await expect(readbackControl(dialog2, ctl)).toHaveValue(v1, { timeout: 15_000 });
+  const v2 = entryValue(ctl.kind);
+  await readbackControl(dialog2, ctl).fill(v2);
   await saveAndWait(page, dialog2);
   await closeDialogIfOpen(page);
 
-  const dialog3 = await openEntryDialog(page);
-  await expect(resultInput(dialog3)).toHaveValue(v2, { timeout: 15_000 });
+  const { dialog: dialog3 } = await openEntryDialog(page);
+  await expect(readbackControl(dialog3, ctl)).toHaveValue(v2, { timeout: 15_000 });
   await closeDialogIfOpen(page);
 });

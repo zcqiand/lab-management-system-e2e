@@ -14,7 +14,7 @@
 //   - 原 installCorsBridge 测试缝已删（2026-09-22 CORS 治本：lab-nextjs
 //     src/middleware.ts 落地 LAB_CORS_ALLOWED_ORIGINS，跨源直连不再被拦）。
 import { test, expect, type Page } from "@playwright/test";
-import { loginAndSeed, armNativeDialogAccept, fnRows, textRow } from "./helpers";
+import { loginAndSeed, armNativeDialogAccept, fnRow, textRow } from "./helpers";
 import { requireE2eEnv } from "../src/env";
 
 // 偏离登记⑥：vue vite dev 冷编译首导航可超 15s（2026-09-22 三端全跑实证：F05 渲染
@@ -66,12 +66,16 @@ test.beforeEach(async ({ page, request }) => {
   );
 });
 
-/** 阶段列表首行定位（nextjs 行无 data-fn，退化为容器内 tbody tr）。 */
+/** 阶段列表首行定位。三端锚位实测分歧（2026-12-14 取证）：vue 数据行带行级
+ *  `div[role=row][data-fn]`（ReportPhasePage TableRow :data-fn=i01DataFn）→ 行级锚；
+ *  nextjs/react 行均无 data-fn（react 行级锚 30s 不到实证）→ 容器内 tbody tr
+ *  （表头在 thead，不会混入）。禁用 fnRows 的容器后代臂 union——它会把表头
+ *  tr 混进来且 DOM 序在前（2026-12-14 react 56 次重试全命中表头实证）。 */
 function firstRow(page: Page, phase: Phase) {
-  if (test.info().project.name === "nextjs") {
-    return page.locator(`[data-fn="${phase.rowFn}"] table tbody tr`).first();
+  if (test.info().project.name === "vue") {
+    return fnRow(page, phase.rowFn).first();
   }
-  return fnRows(page, phase.rowFn).first();
+  return page.locator(`[data-fn="${phase.rowFn}"] table tbody tr`).first();
 }
 
 /** 阶段主表定位（act 前后对照用）。brief 骨架原为 page.locator("table", {hasText: code})
@@ -95,22 +99,27 @@ function stageTable(page: Page, phase: Phase) {
 /** 取首行委托书编号 + 阶段主表定位（act 前后对照用）。 */
 async function firstRowCode(page: Page, phase: Phase): Promise<{ code: string; table: ReturnType<Page["locator"]> }> {
   const row = firstRow(page, phase);
-  await expect(row).toBeVisible({ timeout: ROW_VISIBLE_TIMEOUT });
+  // 数据未到时首行是「加载中…」占位（toBeVisible 对占位即真，textContent 只读一次
+  // 会抢在数据水合前——2026-12-14 nextjs 16 连红实证）。改重试断言等首行真正含编号。
+  await expect(row).toContainText(/WS-\d{4}-[A-Za-z0-9-]+/, { timeout: ROW_VISIBLE_TIMEOUT });
   const text = (await row.textContent()) ?? "";
   const m = text.match(/WS-\d{4}-[A-Za-z0-9-]+/);
   expect(m, `行文本应含委托书编号 WS-*：${text.slice(0, 80)}`).not.toBeNull();
   return { code: m![0], table: stageTable(page, phase) };
 }
 
-/** 对首行发一次 act（react/vue=勾选+批量提交；nextjs=行内提交钮）。 */
+/** 对首行发一次 act（react/vue=勾选+批量提交；nextjs=行内提交钮）。
+ *  偏离登记⑦（2026-12-14 取证）：react 已迁 FlowStagePage——`M03.F05.I02` 现在是
+ *  行级「查看详情」（点它导航离页），act 钮=行级 `nextActionFn`（与 nextjs 同锚；
+ *  「退回」钮无 data-fn 不致误点）——react 也走行内提交钮。 */
 async function actFirstRow(page: Page, phase: Phase): Promise<void> {
-  if (test.info().project.name === "nextjs") {
-    await page.locator(`[data-fn="${phase.nextActionFn}"]`).first().click();
+  if (test.info().project.name === "vue") {
+    const box = firstRow(page, phase).locator('input[type="checkbox"], [role="checkbox"]').first();
+    await box.click();
+    await page.locator(`[data-fn="${phase.reactSubmitFn}"]`).first().click();
     return;
   }
-  const box = firstRow(page, phase).locator('input[type="checkbox"], [role="checkbox"]').first();
-  await box.click();
-  await page.locator(`[data-fn="${phase.reactSubmitFn}"]`).first().click();
+  await page.locator(`[data-fn="${phase.nextActionFn}"]`).first().click();
 }
 
 for (const phase of PHASES) {

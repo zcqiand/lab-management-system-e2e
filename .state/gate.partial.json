@@ -6,17 +6,17 @@
   "passed": true,
   "partial": true,
   "ran": [
-    "L3"
+    "L4"
   ],
-  "checked_at": "2026-11-02T19:39:20+0800",
+  "checked_at": "2026-12-14T08:09:30+0800",
   "gates": [
     {
-      "level": "L3",
-      "name": "类型",
+      "level": "L4",
+      "name": "E2E 三端一致性",
       "passed": true,
       "returncode": 0,
-      "duration_s": 9.687,
-      "output": ""
+      "duration_s": 640.765,
+      "output": "[INFO][gate-inject] E2E_NEXTJS_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_REACT_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_VUE_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_API_BASE_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_DATABASE_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_TEST_USERNAME <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_TEST_PASSWORD <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_LIVE_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_LIVE_API_BASE_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[INFO][gate-inject] E2E_RULES_API_URL <- lab-management-system-e2e/.env.test（通用通道，调用方未设）\n[purge-e2e-rows] purged receipts=6 contracts=6\nSnapshot: 23 tables / 4377 rows / dumped_at=2026-08-23T16:26:26.340Z / source=lab_dev\n  inspection_specialties: 9 rows upserted\n  contracts: 3 rows upserted\n  inspection_objects: 111 rows upserted\n  inspection_brands: 51 rows upserted\n  inspection_standards: 111 rows upserted\n  inspection_parameters: 727 rows upserted\n  inspection_calculation_methods: 118 rows upserted\n  inspection_grades: 386 rows upserted\n  inspection_models: 98 rows upserted\n  inspection_object_parameters: 1082 rows upserted\n  inspection_report_names: 30 rows upserted\n  inspection_object_report_names: 32 rows upserted\n  inspection_object_standards: 213 rows upserted\n  inspection_param_interfaces: 76 rows upserted\n  inspection_param_interface_links: 211 rows upserted\n  inspection_report_name_interfaces: 5 rows upserted\n  inspection_report_name_interface_links: 5 rows upserted\n  inspection_report_name_parameters: 248 rows upserted\n  inspection_report_name_standards: 93 rows upserted\n  inspection_specialty_objects: 111 rows upserted\n  inspection_specs: 125 rows upserted\n  inspection_standard_parameters: 556 rows upserted\n  inspection_technical_requirements: 1581 rows upserted\n  sample_receipts: 175 rows upserted\n  samples: 175 rows upserted\n  test_records: 120 rows upserted\n\n✓ done. 26 tables seeded; post-flight count(*) verified against snapshot.\n\nRunning 132 tests using 1 worker\n\n  ok   1 [nextjs] › tests\\contract-crud.spec.ts:30:5 › AC-1 合同列表渲染 seed 行 M95.F02.I02 覆盖 M02.F01.I01 (3.9s)\n  ok   2 [nextjs] › tests\\contract-crud.spec.ts:58:5 › AC-2 创建合同：行出现 M95.F02.I02 覆盖 M02.F01.I02 (4.3s)\n  ok   3 [nextjs] › tests\\contract-crud.spec.ts:63:5 › AC-3 编辑合同：项目名称变更落行 M95.F02.I02 覆盖 M02.F01.I02 (3.8s)\n  ok   4 [nextjs] › tests\\contract-crud.spec.ts:80:5 › AC-4 删除合同：确认后行消失 M95.F02.I02 覆盖 M02.F01.I03 (6.5s)\n  ok   5 [nextjs] › tests\\data-entry.spec.ts:201:5 › AC-1 数据录入列表渲染 data_entry 种子行 M95.F02.I09 覆盖 M03.F03.I01/I06 (11.0s)\n  ok   6 [nextjs] › tests\\data-entry.spec.ts:205:5 › AC-2 录入弹窗打开：样品与检测参数就位 M95.F02.I09 覆盖 M03.F03.I01 (6.4s)\n  ok   7 [nextjs] › tests\\data-entry.spec.ts:213:5 › AC-3 保存检测结果：唯一值持久（重开回读） M95.F02.I09 覆盖 M03.F03.I08 (7.7s)\n  ok   8 [nextjs] › tests\\data-entry.spec.ts:225:5 › AC-4 再次保存：结果更新落定 M95.F02.I09 覆盖 M03.F03.I09 (6.2s)\nDICT-DEBUG click i= 0 cnt= 22\n  ok   9 [nextjs] › tests\\dict-crud.spec.ts:31:5 › AC-1 品牌字典：选类别后 seed 行渲染 M95.F02.I05 覆盖 M04.F09.I01 (3.0s)\nDICT-DEBUG click i= 0 cnt= 22\n  ok  10 [nextjs] › tests\\dict-crud.spec.ts:35:5 › AC-2 新建品牌：行出现 M95.F02.I05 覆盖 M04.F09.I02 (3.4s)\nDICT-DEBUG click i= 0 cnt= 23\n  ok  11 [nextjs] › tests\\dict-crud.spec.ts:46:5 › AC-3 删除品牌：确认后行消失 M95.F02.I05 覆盖 M04.F09.I04 (3.6s)\n  ok  12 [nextjs] › tests\\env-contract.spec.ts:7:5 › 三端 baseURL env 全部就绪且互不相同 M95.F01.I01 (2ms)\n  ok  13 [nextjs] › tests\\env-contract.spec.ts:13:5 › config 声明恰好三个 project：nextjs/react/vue（顺序固定）M95.F01.I01 (1ms)\n  ok  14 [nextjs] › tests\\infra-contract.spec.ts:20:5 › AC-1 .env.example 与 .env.test key 集合全等 M95.F01.I02 (8ms)\n  ok  15 [nextjs] › tests\\infra-contract.spec.ts:26:5 › AC-2 playwright 三项目固定顺序 nextjs→react→vue M95.F01.I02 (8ms"
     }
   ]
 }

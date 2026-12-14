@@ -1,10 +1,7 @@
 // M95.F02.I04 委托书（样品接收）CRUD（覆盖 BASE M03.F01）。
-// 已查实三端锚差异（已登记分歧）：
-//   - 新建按钮：三端同 data-fn=M03.F01.I02；
-//   - 行：react/vue/nextjs 均有 I01（FlowStagePage 承载）；
-//   - 行内编辑：react/vue 纯文本「编辑」无锚；nextjs=I03 —— superset 锚文本「编辑」；
-//   - 行内删除：react/vue=I03、nextjs=I04 —— superset 锚文本「删除」；
-//     （I04 在 react/vue 语义是「提交」，不能当删除锚）
+// REQ-2026-043 批③ 2026-12-14 对齐：三端锚已统一（新建 I03 / 编辑 I04 / 删除 I05）。
+// 历史分歧注记（重排前）：新建曾 I02；行内编辑/删除 react/vue 曾无锚、nextjs 曾 I03/I04。
+//   - 行：三端均 I01（FlowStagePage 承载）；过滤器三端 I11。
 //   - 弹窗保存：三端均无 data-fn，文本「保存」；
 //   - 表单字段集：react/vue 7 字段 vs nextjs ~23 字段（必填：react/vue 7 项全填，
 //     nextjs 委托书编号/所属合同/报告名称）——「字段存在才填」同一代码路径。
@@ -42,7 +39,7 @@ test.beforeEach(async ({ page, request }) => {
 /** 创建一条委托书：公共必填「委托书编号」+ 各端存在才补的字段；
  *  断言行出现；收尾点「取消」关闭可能残留的弹窗（nextjs 编辑态）。 */
 async function createReceipt(page: Page, code: string): Promise<void> {
-  await page.locator('[data-fn="M03.F01.I02"]').first().click();
+  await page.locator('[data-fn="M03.F01.I03"]').first().click(); // 新建=I03（REQ-2026-043 重排）
   const dialog = formDialog(page);
   await expect(dialog.first()).toBeVisible();
   await fillByLabelIfPresent(dialog, "委托书编号 *", code);
@@ -77,16 +74,16 @@ test("AC-1 委托书列表渲染 seed 行 M95.F02.I04 覆盖 M03.F01.I01", async
   expect(await rows.count()).toBeGreaterThan(0);
 });
 
-test("AC-2 创建委托书：行出现 M95.F02.I04 覆盖 M03.F01.I02", async ({ page }) => {
+test("AC-2 创建委托书：行出现 M95.F02.I04 覆盖 M03.F01.I03", async ({ page }) => {
   await createReceipt(page, uniqueCode("e2e-rc"));
 });
 
-test("AC-3 编辑委托书：委托书编号变更落行 M95.F02.I04 覆盖 M03.F01.I03", async ({ page }) => {
+test("AC-3 编辑委托书：委托书编号变更落行 M95.F02.I04 覆盖 M03.F01.I04", async ({ page }) => {
   const code = uniqueCode("e2e-rc");
   await createReceipt(page, code);
   const newCode = uniqueCode("e2e-rc");
   const row = textRow(page, code).first();
-  // superset 锚：react/vue 文本「编辑」，nextjs I03 同文本
+  // 三端统一 I04=编辑（REQ-2026-043 重排后），仍按文本锚取按钮
   await row.getByRole("button", { name: "编辑", exact: true }).click();
   const dialog = formDialog(page);
   await expect(dialog.first()).toBeVisible();
@@ -96,11 +93,11 @@ test("AC-3 编辑委托书：委托书编号变更落行 M95.F02.I04 覆盖 M03.
   await closeDialogIfOpen(page, dialog);
 });
 
-test("AC-4 删除委托书：确认后行消失 M95.F02.I04 覆盖 M03.F01.I03", async ({ page }) => {
+test("AC-4 删除委托书：确认后行消失 M95.F02.I04 覆盖 M03.F01.I05", async ({ page }) => {
   const code = uniqueCode("e2e-rc");
   await createReceipt(page, code);
   const row = textRow(page, code).first();
-  // superset 锚：react/vue I03=删除，nextjs I04=删除（I03=编辑，已登记分歧）
+  // 三端统一 I05=删除（REQ-2026-043 重排后）
   await row.getByRole("button", { name: "删除", exact: true }).click();
   await confirmDeletion(page);
   await expect(textRow(page, code)).toHaveCount(0, { timeout: 15_000 });

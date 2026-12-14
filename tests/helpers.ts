@@ -277,6 +277,60 @@ export async function selectCategoryWithRows(
   page: Page,
   container: string,
 ): Promise<void> {
+  // 两级树形状（2026-12-02 码表页左树两级化，三端同构镜像）：specialty →
+  // object 嵌套 ul，右列表由「对象节点」选中触发——specialty 节点是展开开关，
+  // 点它不出数据。树异步加载（objects/counts 双请求），先等首个嵌套对象节点。
+  const objBtns = page.locator(
+    `${container} aside ul ul button[data-testid^="tree-node-"]`,
+  );
+  const isTree = await objBtns
+    .first()
+    .waitFor({ state: "visible", timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (isTree) {
+    // 水合重挂竞态（2026-12-14 nextjs AC-2/3 实锤）：nextjs SSR 首屏树带数据
+    // 可见 → hydration 重挂瞬间清空（objects=[]）→ 再重灌。waitFor 首个可见
+    // 会落在 SSR 态，紧接着 count() 数到 0 → 循环空转直接 throw（快照里树已
+    // 回满=铁证）。等计数「非零且稳定」再分派，防数在重挂空档。
+    let total = 0;
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      const n = await objBtns.count();
+      if (n > 0) {
+        await page.waitForTimeout(400);
+        if ((await objBtns.count()) === n) {
+          total = n;
+          break;
+        }
+      }
+      await page.waitForTimeout(300);
+    }
+    for (let i = 0; i < total; i++) {
+      const btn = objBtns.nth(i);
+      // 计数 0 的对象必然无行，跳过（计数来自全量列表派生，先行可知）
+      const cnt = await btn
+        .locator('[data-testid^="tree-count-"]')
+        .textContent()
+        .catch(() => null);
+      if (cnt !== null && cnt.trim() === "0") continue;
+      console.log("DICT-DEBUG click i=", i, "cnt=", cnt);
+      await btn.click();
+      try {
+        // nextjs→rules 直连链 dev 冷请求可达数秒（2.5s 旧预算 nextjs 实证不够）
+        await page
+          .locator('[data-testid$="-list"] li')
+          .first()
+          .waitFor({ state: "visible", timeout: 8000 });
+        return;
+      } catch {
+        // 该对象无种子数据，换下一个
+      }
+    }
+    throw new Error("两级树所有有计数的检测项目都无 seed 行（检查 shared seeds 是否已灌入被测库）");
+  }
+
+  // 平铺形状兜底（历史端未迁两级树时）
   const buttons = page.locator(`${container} aside button`);
   // 树是异步渲染的：count() 快照在首帧常为 0（同 revealRows 坑，2026-09-13
   // probe14 nextjs 实证：763ms 秒挂=按钮 0 个直接抛「没有任何…seed 行」），
