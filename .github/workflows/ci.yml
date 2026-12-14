@@ -136,6 +136,18 @@ jobs:
           tail -n 30 ../lab-management-system-e2e/.runtime-logs/saas-idp.log || true
           exit 1
 
+      # 前端 gen:shared（2026-12-14 REQ-2026-044 批③，镜像 CT ci.yml 正典形状）：
+      # nextjs/vue 的 orval 生成物 src/api/endpoints/ 整目录 gitignored——e2e 全新
+      # 克隆缺生成物，nextjs login 页 Module not found 编译失败把 dev server 打进
+      # 坏态（全路由 ~20.5s 500 波 + login 永久快速 500），vue vite Pre-transform
+      # error 同族，run 49190686208 实锤；react 生成物入库无此坑故不跑。
+      # gen 依赖 shared（OpenAPI 真源）与 rules（labRules 双 entry 读
+      # generated/openapi/openapi.yaml）两个 sibling——上方均已 checkout+install。
+      - name: gen:shared (nextjs + vue)
+        run: |
+          cd ../lab-management-system-nextjs && npm run gen:shared
+          cd ../lab-management-system-vue && npm run gen:shared
+
       - name: Start 4 servers
         run: |
           mkdir -p .runtime-logs
