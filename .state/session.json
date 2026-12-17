@@ -1,27 +1,19 @@
 {
   "schema": 1,
   "project": "lab-management-system-e2e",
-  "current_task": "ADR-0033 阶段三收工归档（建仓 + 三端联跑全绿）",
+  "updated_at": "2026-12-14",
+  "current_task": "REQ-2026-044 批③ e2e CI 收官（132 用例全绿）",
   "done": [
-    "建仓 commit dc95de2：17 spec × nextjs/react/vue 三 project，L0-L5 exit 0（L4 = 89 passed，wall ~4min < 900s）",
-    "会话三机制坑根治：seed init 脚本 once-flag 播种闸 + 双 page abort SSO authorize（e2e-runtime.md §3.6）",
-    "REF 形状缝桥接（installRefShapeAdapters，msw 契约形状不动）+ route.fetch 被 abort dispose 的 fallback 兜底",
-    "techreq 复合键跨用例碰撞：nextjs 预填标准一律覆盖唯一 std（同键重复行 + DELETE 只删首条）",
-    "nextjs dev 冷编译：globalSetup 暖机全量页面 + 高频 API；异步树禁裸 count()（helpers waitFor）",
-    "L5 收口：REQ 文档去跨仓 BASE ID 字面量（saas-e2e 先例）+ M01.F01.I01 重复行按维护约定归已废弃段",
-    "suite 5c528b3：e2e gitlink 注册（Form B）+ msw/nextjs 指针 bump"
+    "gen:shared 步补装（4537805，orval 生成物 gitignored 全新克隆缺失→dev server 坏态）",
+    "react/vue .env.local 补 VITE_SAAS_CLIENT_ID（0467b22，ADR-0019 LoginPage throw；react eager import 整 app 死 38 例/vue 懒加载仅 login 死 3 例，本地 sim 定性）",
+    "run 49198416204 success"
   ],
   "next": [
-    "GitHub 推送（本机无 gh CLI，远端仓待建：zcqiand/lab-management-system-e2e）",
-    "铺开剩余业务域用例（如需）：样品/报告/检测记录等 REF 页与 smoke ROUTES 增量",
-    "live 模式未建（e2e-runtime.md §5 登记）：对 5204/5205 真后端另按 ADR-0016 模式接入"
+    "E2E_TEST_PASSWORD secret 已灌 dev123456；后续新前端仓 env 写盘对照 .env.example 全键集"
   ],
   "open_questions": [],
   "dont": [
-    "不要改 .harness/stack.json 让门变松",
-    "不要给 skip 的测试挂功能 ID",
-    "不要改 scripts/gate.py 的 GATE_TIMEOUT_S=900（suite 保留，改了=放宽门禁）",
-    "异步渲染树禁裸 count()；新增 nextjs 路由记得加进 globalSetup 暖机清单"
+    "CI 写前端 env 必含 VITE_SAAS_CLIENT_ID；workflow 无 push 触发面（tags/schedule/dispatch）"
   ],
-  "last_gate_passed_at": "2026-09-13"
+  "last_gate_passed_at": "2026-12-14"
 }
