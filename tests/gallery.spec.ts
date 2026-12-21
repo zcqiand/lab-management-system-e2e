@@ -127,23 +127,24 @@ test("buildGalleryFromDir 按命名桩精确收录子项编号截图", () => {
   }
 });
 
-test("copyShotsToRepos 分发截图到各栈仓 docs/screenshots（先清陈旧 png）", () => {
+test("copyShotsToRepos 分发截图到各栈仓 docs/screenshots（先清陈旧 png；缺仓跳过）", () => {
   const web = join(tmpdir(), `gallery-dist-web-${process.pid}`);
   const out = join(tmpdir(), `gallery-dist-out-${process.pid}`);
   mkdirSync(join(web, "nextjs"), { recursive: true });
   mkdirSync(join(web, "vue"), { recursive: true });
-  writeFileSync(join(web, "nextjs", "M03.F01.I01-01.png"), "new");
-  writeFileSync(join(web, "vue", "dashboard.png"), "d");
+  writeFileSync(join(web, "nextjs", "login.png"), "new");
+  writeFileSync(join(web, "vue", "login.png"), "d");
   const nextRepo = join(out, "testfamily-nextjs");
   const vueRepo = join(out, "testfamily-vue");
   mkdirSync(join(nextRepo, "docs", "screenshots"), { recursive: true });
   writeFileSync(join(nextRepo, "docs", "screenshots", "stale.png"), "old");
   mkdirSync(vueRepo, { recursive: true });
+  const manifest = fixtureInput();
   try {
-    copyShotsToRepos(web, "testfamily", out);
-    expect(readFileSync(join(nextRepo, "docs", "screenshots", "M03.F01.I01-01.png"), "utf8")).toBe("new");
+    copyShotsToRepos(web, "testfamily", out, manifest);
+    expect(readFileSync(join(nextRepo, "docs", "screenshots", "login.png"), "utf8")).toBe("new");
     expect(existsSync(join(nextRepo, "docs", "screenshots", "stale.png"))).toBe(false);
-    expect(existsSync(join(vueRepo, "docs", "screenshots", "dashboard.png"))).toBe(true);
+    expect(existsSync(join(vueRepo, "docs", "screenshots", "login.png"))).toBe(true);
     // 仓目录不在的栈不建仓（缺仓只跳过不报错）
     expect(existsSync(join(out, "testfamily-angular"))).toBe(false);
   } finally {
@@ -151,3 +152,38 @@ test("copyShotsToRepos 分发截图到各栈仓 docs/screenshots（先清陈旧 
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("copyShotsToRepos 只分发 manifest 桩白名单内的截图（陈旧 slug 桩不入正式区）", () => {
+  // 2026-12-21 lab 首轮分发实锤：_work/web 里混着增补前的 slug 桩截图，
+  // 全量拷贝把陈旧件带进各栈仓 docs/screenshots/（52 = 27 新 + 25 旧）。
+  // 分发面=正式区，白名单=manifest 派生桩（slug 回退桩 dashboard 等合法）。
+  const web = join(tmpdir(), `gallery-allow-web-${process.pid}`);
+  const out = join(tmpdir(), `gallery-allow-out-${process.pid}`);
+  mkdirSync(join(web, "nextjs"), { recursive: true });
+  writeFileSync(join(web, "nextjs", "M02.F01.I01-01.png"), "fresh");
+  writeFileSync(join(web, "nextjs", "dashboard.png"), "d");
+  writeFileSync(join(web, "nextjs", "contracts.png"), "stale-slug");
+  const manifest: ManifestJson = {
+    pages: [
+      { route: "/contracts", name: "合同", slug: "contracts", id: "M02.F01.I01-01", states: [] },
+      // dashboard 无 id → slug 回退桩，合法
+      { route: "/dashboard", name: "工作台", slug: "dashboard", states: [] },
+    ],
+  };
+  const nextRepo = join(out, "testfamily-nextjs");
+  mkdirSync(join(nextRepo, "docs", "screenshots"), { recursive: true });
+  try {
+    const copied = copyShotsToRepos(web, "testfamily", out, manifest);
+    expect(copied["nextjs"]).toBe(2);
+    expect(readFileSync(join(nextRepo, "docs", "screenshots", "M02.F01.I01-01.png"), "utf8")).toBe("fresh");
+    expect(readFileSync(join(nextRepo, "docs", "screenshots", "dashboard.png"), "utf8")).toBe("d");
+    expect(
+      existsSync(join(nextRepo, "docs", "screenshots", "contracts.png")),
+      "不在白名单的陈旧 slug 桩不得入正式区",
+    ).toBe(false);
+  } finally {
+    rmSync(web, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+

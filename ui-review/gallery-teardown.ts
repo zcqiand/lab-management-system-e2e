@@ -15,7 +15,12 @@ export default async function globalTeardown(): Promise<void> {
   console.log(`[gallery] 已写 ${outFile}`);
   // 家族前缀=本仓目录名去 -e2e（saas-identity-platform / lab-management-system）
   const family = basename(resolve(__dirname, "..")).replace(/-e2e$/, "");
-  const copied = copyShotsToRepos(resolve(shotsRoot, "web"), family, resolve(__dirname, "../.."));
+  const copied = copyShotsToRepos(
+    resolve(shotsRoot, "web"),
+    family,
+    resolve(__dirname, "../.."),
+    manifestJson,
+  );
   const total = Object.values(copied).reduce((a, b) => a + b, 0);
   console.log(`[screenshots] 已分发 ${total} 张到各栈仓 docs/screenshots/`, copied);
 }

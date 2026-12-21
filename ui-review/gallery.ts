@@ -192,14 +192,27 @@ export function buildGalleryFromDir(manifest: ManifestJson, webDir: string): Gal
   };
 }
 
-/** 正式件分发：webDir/<stack>/*.png 复制进 outRoot/<family>-<stack>/docs/screenshots/。
- *  先清目标陈旧 png 再拷（画廊重跑即全量刷新）；仓目录不在的栈跳过不建仓；
- *  缺源栈同样跳过。返回各栈拷贝文件数（诊断用）。 */
+/** manifest 派生命名桩全集（页面桩 + 状态桩）。分发白名单的唯一真源。 */
+export function manifestStems(manifest: ManifestJson): Set<string> {
+  const stems = new Set<string>();
+  for (const page of manifest.pages) {
+    stems.add(pageShotStem(page));
+    for (const st of page.states) stems.add(stateShotStem(page, st));
+  }
+  return stems;
+}
+
+/** 正式件分发：webDir/<stack>/<manifest 桩>.png 复制进 outRoot/<family>-<stack>/docs/screenshots/。
+ *  白名单=manifest 派生桩（2026-12-21 lab 首轮实锤：_work 工作集混增补前 slug 桩
+  * 陈旧件，全量拷贝带进正式区——正式区边界只认 manifest）。先清目标陈旧 png 再拷；
+  * 仓目录不在的栈跳过不建仓；缺源栈同样跳过。返回各栈拷贝文件数（诊断用）。 */
 export function copyShotsToRepos(
   webDir: string,
   family: string,
   outRoot: string,
+  manifest: ManifestJson,
 ): Record<string, number> {
+  const allow = manifestStems(manifest);
   const copied: Record<string, number> = {};
   for (const stack of STACK_ORDER) {
     const srcDir = join(webDir, stack);
@@ -210,7 +223,9 @@ export function copyShotsToRepos(
     for (const f of readdirSync(destDir).filter((f) => f.endsWith(".png"))) {
       unlinkSync(join(destDir, f)); // 陈旧 png 先清，分发面与画廊同源
     }
-    const files = readdirSync(srcDir).filter((f) => f.endsWith(".png"));
+    const files = readdirSync(srcDir)
+      .filter((f) => f.endsWith(".png"))
+      .filter((f) => allow.has(f.replace(/\.png$/, "")));
     for (const f of files) copyFileSync(join(srcDir, f), join(destDir, f));
     copied[stack] = files.length;
   }
