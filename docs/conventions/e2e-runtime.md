@@ -31,8 +31,10 @@ mock-friendly 语义（不起服时门禁照常可跑，E2E 用例仅在显式�
 npx --no -- playwright test --config ui-review/playwright.screenshots.config.ts
 ```
 
-截图落 `_work/screenshots/web/<stack>/`，globalTeardown 重建对照画廊
-`_work/screenshots/gallery.html`（浏览器打开人工审）。
+截图落 `_work/screenshots/web/<stack>/`（工作集，gitignore），命名=功能子项编号+序号
+（manifest `id`，如 `M03.F01.I03-01.png`；树未挂编号的页回退 slug）。globalTeardown 重建
+对照画廊 `_work/screenshots/gallery.html`（浏览器打开人工审），并把截图作为正式件分发进
+各栈仓 `docs/screenshots/`（书/课件素材，2026-12-21 人裁）。
 
 健康检查：nextjs `GET :5201/api/health` 返回 200；rules `GET :5214/healthz` 返回 200。API base = `http://localhost:5201/api`（e2e env `E2E_API_BASE_URL`）。
 **saas 5101 是隐藏依赖**：lab-nextjs `/api/auth/login` 代理到 saas IdP（`SAAS_IDP_URL`），5101 没起/5xx/超时 → 全部用例挂死在 loginAndSeed（502 SAAS_UNAVAILABLE）。saas_dev 库被清空时表现为 401 INVALID_CREDENTIALS（不是 502/429）——恢复：`cd saas-identity-platform-nextjs && node scripts/seed-db.mjs`（幂等；alice/dev123456 等 5 用户 3 租户）。2026-11-02 实证：杀 saas 栈前先确认 lab e2e 不在跑。

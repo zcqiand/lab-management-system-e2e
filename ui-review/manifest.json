@@ -1,43 +1,186 @@
 {
   "pages": [
-    { "route": "/login", "name": "登录页（SSO orchestrator）", "slug": "login", "states": [] },
+    {
+      "route": "/login",
+      "name": "登录页（SSO orchestrator）",
+      "slug": "login",
+      "id": "M01.F05.I02-01",
+      "states": []
+    },
     { "route": "/dashboard", "name": "仪表盘", "slug": "dashboard", "states": [] },
-    { "route": "/task-assignment", "name": "任务安排", "slug": "task-assignment", "states": [] },
+    {
+      "route": "/task-assignment",
+      "name": "任务安排",
+      "slug": "task-assignment",
+      "id": "M03.F02.I01-01",
+      "states": []
+    },
     {
       "route": "/receipts",
       "name": "接样管理",
       "slug": "receipts",
+      "id": "M03.F01.I01-01",
       "states": [
-        { "key": "modal", "label": "新建接样弹窗", "steps": [{ "click": "M03.F01.I03" }] }
+        {
+          "key": "modal",
+          "label": "新建接样弹窗",
+          "id": "M03.F01.I03-01",
+          "steps": [{ "click": "M03.F01.I03" }]
+        }
       ]
     },
-    { "route": "/data-entry", "name": "数据录入", "slug": "data-entry", "states": [] },
+    {
+      "route": "/data-entry",
+      "name": "数据录入",
+      "slug": "data-entry",
+      "id": "M03.F03.I01-01",
+      "states": []
+    },
     {
       "route": "/contracts",
       "name": "合同管理",
       "slug": "contracts",
+      "id": "M02.F01.I01-01",
       "states": [
-        { "key": "modal", "label": "新建合同弹窗", "steps": [{ "click": "M02.F01.I02" }] }
+        {
+          "key": "modal",
+          "label": "新建合同弹窗",
+          "id": "M02.F01.I02-01",
+          "steps": [{ "click": "M02.F01.I02" }]
+        }
       ]
     },
-    { "route": "/report-review", "name": "报告审核", "slug": "report-review", "states": [] },
-    { "route": "/report-approve", "name": "报告批准", "slug": "report-approve", "states": [] },
-    { "route": "/report-issue", "name": "报告发放", "slug": "report-issue", "states": [] },
-    { "route": "/report-archive", "name": "报告归档", "slug": "report-archive", "states": [] },
-    { "route": "/summary", "name": "汇总", "slug": "summary", "states": [] },
-    { "route": "/inspection-specialties", "name": "检测专项", "slug": "inspection-specialties", "states": [] },
-    { "route": "/inspection-objects", "name": "检测项目", "slug": "inspection-objects", "states": [] },
-    { "route": "/inspection-parameters", "name": "检测参数", "slug": "inspection-parameters", "states": [] },
-    { "route": "/inspection-standards", "name": "检测标准", "slug": "inspection-standards", "states": [] },
-    { "route": "/inspection-calculation-methods", "name": "计算方法", "slug": "inspection-calculation-methods", "states": [] },
-    { "route": "/inspection-calculation-rules", "name": "计算规则", "slug": "inspection-calculation-rules", "states": [] },
-    { "route": "/inspection-technical-requirements", "name": "技术要求", "slug": "inspection-technical-requirements", "states": [] },
-    { "route": "/report-names", "name": "报告名称", "slug": "report-names", "states": [] },
-    { "route": "/param-interfaces", "name": "参数界面", "slug": "param-interfaces", "states": [] },
-    { "route": "/specimen-interfaces", "name": "样品界面", "slug": "specimen-interfaces", "states": [] },
-    { "route": "/brands", "name": "牌号维护", "slug": "brands", "states": [] },
-    { "route": "/models", "name": "型号维护", "slug": "models", "states": [] },
-    { "route": "/specifications", "name": "规格维护", "slug": "specifications", "states": [] },
-    { "route": "/grades", "name": "等级维护", "slug": "grades", "states": [] }
+    {
+      "route": "/report-review",
+      "name": "报告审核",
+      "slug": "report-review",
+      "id": "M03.F05.I01-01",
+      "states": []
+    },
+    {
+      "route": "/report-approve",
+      "name": "报告批准",
+      "slug": "report-approve",
+      "id": "M03.F06.I01-01",
+      "states": []
+    },
+    {
+      "route": "/report-issue",
+      "name": "报告发放",
+      "slug": "report-issue",
+      "id": "M03.F07.I01-01",
+      "states": []
+    },
+    {
+      "route": "/report-archive",
+      "name": "报告归档",
+      "slug": "report-archive",
+      "id": "M03.F08.I01-01",
+      "states": []
+    },
+    {
+      "route": "/summary",
+      "name": "汇总",
+      "slug": "summary",
+      "id": "M05.F01.I01-01",
+      "states": []
+    },
+    {
+      "route": "/inspection-specialties",
+      "name": "检测专项",
+      "slug": "inspection-specialties",
+      "id": "M06.F01.I01-01",
+      "states": []
+    },
+    {
+      "route": "/inspection-objects",
+      "name": "检测项目",
+      "slug": "inspection-objects",
+      "id": "M06.F02.I01-01",
+      "states": []
+    },
+    {
+      "route": "/inspection-parameters",
+      "name": "检测参数",
+      "slug": "inspection-parameters",
+      "id": "M06.F03.I01-01",
+      "states": []
+    },
+    {
+      "route": "/inspection-standards",
+      "name": "检测标准",
+      "slug": "inspection-standards",
+      "id": "M06.F04.I01-01",
+      "states": []
+    },
+    {
+      "route": "/inspection-calculation-methods",
+      "name": "计算方法",
+      "slug": "inspection-calculation-methods",
+      "id": "M06.F05.I01-01",
+      "states": []
+    },
+    {
+      "route": "/inspection-calculation-rules",
+      "name": "计算规则",
+      "slug": "inspection-calculation-rules",
+      "states": []
+    },
+    {
+      "route": "/inspection-technical-requirements",
+      "name": "技术要求",
+      "slug": "inspection-technical-requirements",
+      "id": "M06.F06.I01-01",
+      "states": []
+    },
+    {
+      "route": "/report-names",
+      "name": "报告名称",
+      "slug": "report-names",
+      "id": "M06.F07.I01-01",
+      "states": []
+    },
+    {
+      "route": "/param-interfaces",
+      "name": "参数界面",
+      "slug": "param-interfaces",
+      "id": "M06.F08.I01-01",
+      "states": []
+    },
+    {
+      "route": "/specimen-interfaces",
+      "name": "样品界面",
+      "slug": "specimen-interfaces",
+      "id": "M06.F09.I01-01",
+      "states": []
+    },
+    {
+      "route": "/brands",
+      "name": "牌号维护",
+      "slug": "brands",
+      "id": "M04.F09.I01-01",
+      "states": []
+    },
+    {
+      "route": "/models",
+      "name": "型号维护",
+      "slug": "models",
+      "id": "M04.F06.I01-01",
+      "states": []
+    },
+    {
+      "route": "/specifications",
+      "name": "规格维护",
+      "slug": "specifications",
+      "id": "M04.F07.I01-01",
+      "states": []
+    },
+    {
+      "route": "/grades",
+      "name": "等级维护",
+      "slug": "grades",
+      "id": "M04.F08.I01-01",
+      "states": []
+    }
   ]
 }

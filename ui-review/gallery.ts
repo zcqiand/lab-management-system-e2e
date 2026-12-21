@@ -1,7 +1,9 @@
 // 截图审核对照画廊生成器（批①，设计 docs/superpowers/specs/2026-12-21-frontend-screenshot-review-design.md §5.3）。
 // 纯函数拼 HTML：行=功能页（状态行缩进其下），列=栈（基准在最前），缺格显「缺」。
-// gallery.html 落 _work/screenshots/，截图相对路径 web/<stack>/<file>。非门禁件。
-import { existsSync, readdirSync } from "node:fs";
+// 截图命名=功能子项编号+序号（2026-12-21 人裁：M03.F01.I03-01.png，未挂编号页回退 slug）；
+// gallery.html 落 _work/screenshots/，截图相对路径 web/<stack>/<file>；正式件分发进各栈仓
+// docs/screenshots/（copyShotsToRepos）。非门禁件。
+import { existsSync, readdirSync, copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 
 export interface ManifestStep {
@@ -13,6 +15,8 @@ export interface ManifestStep {
 
 export interface ManifestState {
   key: string;
+  /** 状态截图命名桩（子项编号+序号，如 M03.F01.I03-01）；缺省回退 `${page.slug}__${key}` */
+  id?: string;
   label: string;
   steps: ManifestStep[];
 }
@@ -21,6 +25,8 @@ export interface ManifestPage {
   route: string;
   name: string;
   slug: string;
+  /** 页面截图命名桩（子项编号+序号，如 M03.F01.I01-01）；缺省回退 slug（树未挂编号的页不编造 ID） */
+  id?: string;
   states: ManifestState[];
 }
 
@@ -33,13 +39,23 @@ export interface GalleryInput {
   stacks: string[];
   baseline: string;
   pages: ManifestPage[];
-  /** stack -> slug -> 截图文件名（含 __state 后缀） */
+  /** stack -> 命名桩（pageShotStem/stateShotStem）-> 截图文件名 */
   shots: Record<string, Record<string, string[]>>;
   generatedAt: string;
 }
 
 /** web 截图根相对 gallery.html 的路径前缀（gallery.html 在 _work/screenshots/ 下） */
 const WEB_DIR_PREFIX = "web";
+
+/** 页面截图文件名桩：子项编号+序号优先，未挂编号回退 slug */
+export function pageShotStem(p: ManifestPage): string {
+  return p.id ?? p.slug;
+}
+
+/** 状态截图文件名桩：状态子项编号+序号优先，回退 `${slug}__${key}`（旧形状兼容） */
+export function stateShotStem(p: ManifestPage, st: ManifestState): string {
+  return st.id ?? `${p.slug}__${st.key}`;
+}
 
 function esc(s: string): string {
   return s
@@ -87,13 +103,13 @@ export function buildGallery(input: GalleryInput): string {
   const rows = input.pages
     .map((p) => {
       const main = `<tr class="page-row"><td>${esc(p.name)}</td><td class="mono">${esc(p.route)}</td>${input.stacks
-        .map((s) => cell(s, input.shots[s]?.[p.slug]))
+        .map((s) => cell(s, input.shots[s]?.[pageShotStem(p)]))
         .join("")}</tr>`;
       const states = p.states
         .map(
           (st) =>
             `<tr class="state-row"><td>└ ${esc(st.label)}</td><td class="mono">${esc(p.route)}</td>${input.stacks
-              .map((s) => cell(s, input.shots[s]?.[p.slug]?.filter((f) => f.includes(`__${st.key}.`))))
+              .map((s) => cell(s, input.shots[s]?.[stateShotStem(p, st)]))
               .join("")}</tr>`,
         )
         .join("\n");
@@ -148,20 +164,24 @@ ${buildMobilePlaceholder()}
 const STACK_ORDER = ["nextjs", "react", "vue", "angular"] as const;
 const BASELINE_STACK = "nextjs";
 
-/** 扫 webDir/<stack>/<slug>*.png 组装 GalleryInput.shots；目录不存在 → 全空（teardown 无截图也照写画廊） */
+/** 扫 webDir/<stack>/<命名桩>.png 组装 GalleryInput.shots；目录不存在 → 全空（teardown 无截图也照写画廊）。
+ *  桩=精确匹配文件名（子项编号+序号桩与 slug 桩均精确），不匹配的文件不入画廊。 */
 export function buildGalleryFromDir(manifest: ManifestJson, webDir: string): GalleryInput {
   const shots: GalleryInput["shots"] = {};
   for (const stack of STACK_ORDER) {
     const stackDir = join(webDir, stack);
-    const bySlug: Record<string, string[]> = {};
+    const byStem: Record<string, string[]> = {};
     if (existsSync(stackDir)) {
       const files = readdirSync(stackDir).filter((f) => f.endsWith(".png")).sort();
       for (const page of manifest.pages) {
-        const hit = files.filter((f) => f === `${page.slug}.png` || f.startsWith(`${page.slug}__`));
-        if (hit.length > 0) bySlug[page.slug] = hit;
+        const stems = [pageShotStem(page), ...page.states.map((st) => stateShotStem(page, st))];
+        for (const stem of stems) {
+          const hit = files.filter((f) => f === `${stem}.png`);
+          if (hit.length > 0) byStem[stem] = hit;
+        }
       }
     }
-    shots[stack] = bySlug;
+    shots[stack] = byStem;
   }
   return {
     stacks: [...STACK_ORDER],
@@ -170,4 +190,29 @@ export function buildGalleryFromDir(manifest: ManifestJson, webDir: string): Gal
     shots,
     generatedAt: new Date().toISOString(),
   };
+}
+
+/** 正式件分发：webDir/<stack>/*.png 复制进 outRoot/<family>-<stack>/docs/screenshots/。
+ *  先清目标陈旧 png 再拷（画廊重跑即全量刷新）；仓目录不在的栈跳过不建仓；
+ *  缺源栈同样跳过。返回各栈拷贝文件数（诊断用）。 */
+export function copyShotsToRepos(
+  webDir: string,
+  family: string,
+  outRoot: string,
+): Record<string, number> {
+  const copied: Record<string, number> = {};
+  for (const stack of STACK_ORDER) {
+    const srcDir = join(webDir, stack);
+    const repoDir = join(outRoot, `${family}-${stack}`);
+    if (!existsSync(srcDir) || !existsSync(repoDir)) continue;
+    const destDir = join(repoDir, "docs", "screenshots");
+    mkdirSync(destDir, { recursive: true });
+    for (const f of readdirSync(destDir).filter((f) => f.endsWith(".png"))) {
+      unlinkSync(join(destDir, f)); // 陈旧 png 先清，分发面与画廊同源
+    }
+    const files = readdirSync(srcDir).filter((f) => f.endsWith(".png"));
+    for (const f of files) copyFileSync(join(srcDir, f), join(destDir, f));
+    copied[stack] = files.length;
+  }
+  return copied;
 }
