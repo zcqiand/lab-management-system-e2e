@@ -8,14 +8,24 @@
 // 用 API 登录 + localStorage 预置（tests/helpers loginAndSeed，同主套件约定）。
 // /login 截图前挂 authorize abort（session.spec 先例：模拟「无用户交互不发 code」，
 // 否则 /login 挂载即自动 SSO roundtrip 跳去 saas IdP，截不到本仓登录页）。
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { test, type Page } from "@playwright/test";
 import { loginAndSeed } from "../tests/helpers";
 import manifestJson from "./manifest.json";
-import { pageShotStem, stateShotStem, type ManifestPage, type ManifestStep } from "./gallery";
+import {
+  isSessionLost,
+  pageShotStem,
+  stateShotStem,
+  type ManifestPage,
+  type ManifestStep,
+} from "./gallery";
 
 const SHOTS_ROOT = resolve(__dirname, "../_work/screenshots/web");
+
+/** 本轮完成标记（终审 I-1 分发门控，saas 同构回放）：测试体末尾写、开跑先清——
+ *  缺标记栈 teardown 不分发（失败轮 _work 同桩旧图不得回流正式区）。 */
+const COMPLETE_MARKER = ".complete";
 
 /** goto 后的两段退化等待（设计 Review Focus 1）：networkidle 尽等，锚可见兜底，
  *  都超时也照截——宁可晚截不截白屏，白屏由画廊人工审发现。 */
@@ -38,7 +48,7 @@ async function shot(page: Page, dir: string, file: string): Promise<void> {
 async function shotPage(page: Page, dir: string, p: ManifestPage): Promise<void> {
   await page.goto(p.route);
   await settle(page);
-  if (page.url().includes("/login")) {
+  if (isSessionLost(page.url())) {
     throw new Error(`会话失效，中止截图（见 ${p.slug}）`);
   }
   await shot(page, dir, `${pageShotStem(p)}.png`);
@@ -64,6 +74,7 @@ test("screenshot tour", async ({ page, request }, testInfo) => {
   test.setTimeout(600_000);
   const stackDir = resolve(SHOTS_ROOT, testInfo.project.name);
   mkdirSync(stackDir, { recursive: true });
+  rmSync(join(stackDir, COMPLETE_MARKER), { force: true }); // 开跑先清上轮标记
 
   // 整个 tour 全程拦 SSO authorize（session.spec probe5/6/8/11 三机制先例）：
   // /login 截图不被跳走；中途会话失效时页面落 /login 并停留 → 会话守卫能接住
@@ -93,7 +104,14 @@ test("screenshot tour", async ({ page, request }, testInfo) => {
         await applyStep(page, s);
       }
       await settle(page);
+      // 状态截步同款会话守卫（终审 I-2）：守卫此前只盖页面截图，press/fill-only
+      // 状态登记时会把登录页当正式件截下。
+      if (isSessionLost(page.url())) {
+        throw new Error(`会话失效，中止截图（${p.slug}/${st.key}）`);
+      }
       await shot(page, stackDir, `${stateShotStem(p, st)}.png`);
     }
   }
+  // 本轮全部截图走完才写完成标记（终审 I-1 分发门控）
+  writeFileSync(join(stackDir, COMPLETE_MARKER), testInfo.project.name);
 });

@@ -15,7 +15,7 @@ export default async function globalTeardown(): Promise<void> {
   console.log(`[gallery] 已写 ${outFile}`);
   // 家族前缀=本仓目录名去 -e2e（saas-identity-platform / lab-management-system）
   const family = basename(resolve(__dirname, "..")).replace(/-e2e$/, "");
-  const copied = copyShotsToRepos(
+  const { copied, skipped } = copyShotsToRepos(
     resolve(shotsRoot, "web"),
     family,
     resolve(__dirname, "../.."),
@@ -23,4 +23,9 @@ export default async function globalTeardown(): Promise<void> {
   );
   const total = Object.values(copied).reduce((a, b) => a + b, 0);
   console.log(`[screenshots] 已分发 ${total} 张到各栈仓 docs/screenshots/`, copied);
+  if (Object.keys(skipped).length > 0) {
+    // 终审 I-1（saas 同构回放）：缺本轮完成标记的栈不分发（失败轮 _work 同桩
+    // 旧图不得回流正式区）；仓/源目录缺失也在此暴露（不再静默 no-op）。
+    console.warn(`[screenshots] 跳过分发：`, skipped);
+  }
 }

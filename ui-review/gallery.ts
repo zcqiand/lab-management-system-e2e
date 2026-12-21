@@ -202,22 +202,50 @@ export function manifestStems(manifest: ManifestJson): Set<string> {
   return stems;
 }
 
+/** 会话失效检测（设计 Review Focus 2，终审 I-2）：SPA 被踢回 /login 即失效。
+ *  按 pathname 精确匹配——含 login 字样的业务路由（/login-history 等）不误伤。
+ *  页面截图步与状态截图步共用同一守卫；非法 URL 退化子串匹配不抛。 */
+export function isSessionLost(url: string): boolean {
+  try {
+    return new URL(url).pathname === "/login";
+  } catch {
+    return url.includes("/login");
+  }
+}
+
 /** 正式件分发：webDir/<stack>/<manifest 桩>.png 复制进 outRoot/<family>-<stack>/docs/screenshots/。
  *  白名单=manifest 派生桩（2026-12-21 lab 首轮实锤：_work 工作集混增补前 slug 桩
-  * 陈旧件，全量拷贝带进正式区——正式区边界只认 manifest）。先清目标陈旧 png 再拷；
-  * 仓目录不在的栈跳过不建仓；缺源栈同样跳过。返回各栈拷贝文件数（诊断用）。 */
+  * 陈旧件，全量拷贝带进正式区——正式区边界只认 manifest）。
+ *  全绿门控（终审 I-1，saas 同构回放）：Playwright globalTeardown 在测试红/超时后
+ *  照跑，失败轮的 _work 同桩旧图会静默回流——每栈要求本轮完成标记
+ *  `<stack>/.complete`（tour spec 测试体末尾写、开跑先清），缺标记栈跳过分发且
+ *  **不清理正式区**（陈旧正式件保留原状待人工复核），原因进 skipped 暴露。
+ *  仓目录不在的栈跳过（skipped=repo-missing）；缺源目录同样跳过。
+ *  返回 { copied: 各栈拷贝文件数, skipped: 各栈跳过原因 }。 */
 export function copyShotsToRepos(
   webDir: string,
   family: string,
   outRoot: string,
   manifest: ManifestJson,
-): Record<string, number> {
+): { copied: Record<string, number>; skipped: Record<string, string> } {
   const allow = manifestStems(manifest);
   const copied: Record<string, number> = {};
+  const skipped: Record<string, string> = {};
   for (const stack of STACK_ORDER) {
     const srcDir = join(webDir, stack);
     const repoDir = join(outRoot, `${family}-${stack}`);
-    if (!existsSync(srcDir) || !existsSync(repoDir)) continue;
+    if (!existsSync(repoDir)) {
+      skipped[stack] = "repo-missing";
+      continue;
+    }
+    if (!existsSync(srcDir)) {
+      skipped[stack] = "src-missing";
+      continue;
+    }
+    if (!existsSync(join(srcDir, ".complete"))) {
+      skipped[stack] = "no-complete-marker";
+      continue;
+    }
     const destDir = join(repoDir, "docs", "screenshots");
     mkdirSync(destDir, { recursive: true });
     for (const f of readdirSync(destDir).filter((f) => f.endsWith(".png"))) {
@@ -229,5 +257,5 @@ export function copyShotsToRepos(
     for (const f of files) copyFileSync(join(srcDir, f), join(destDir, f));
     copied[stack] = files.length;
   }
-  return copied;
+  return { copied, skipped };
 }
