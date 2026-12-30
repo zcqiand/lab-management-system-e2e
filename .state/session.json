@@ -1,19 +1,29 @@
 {
   "schema": 1,
   "project": "lab-management-system-e2e",
-  "updated_at": "2026-12-14",
-  "current_task": "REQ-2026-044 批③ e2e CI 收官（132 用例全绿）",
+  "updated_at": "2026-12-22",
+  "current_task": "截图审核批①收官——终审修复波已提交 cff6528；收工 --all 分诊（ADR-0065 --all 档）完成：12 红全定性，feat/ui-review-batch1 待人裁去向",
   "done": [
-    "gen:shared 步补装（4537805，orval 生成物 gitignored 全新克隆缺失→dev server 坏态）",
-    "react/vue .env.local 补 VITE_SAAS_CLIENT_ID（0467b22，ADR-0019 LoginPage throw；react eager import 整 app 死 38 例/vue 懒加载仅 login 死 3 例，本地 sim 定性）",
-    "run 49198416204 success"
+    "批① lab 侧同构回放：ui-review 四件 + 正式件分发（docs/screenshots/，只认 manifest 桩白名单）",
+    "终审修复波 TDD RED→GREEN：I-1 .complete 标记门控 + I-2 isSessionLost 守卫（页面步与状态步共用）",
+    "gallery.spec 12/12 全绿；本仓 gate exit 0（2026-12-22）",
+    "收工 --all 分诊收官（saasp 侧为主）：3 假红复跑翻绿；2 真缺陷 TDD 修（saasp-fastapi 08c8f65 / react e4076a0 / vue 696d92d 跨栈残留自清理）；2 swift 红=人裁豁免；余 2 红=CT gen-shared regen 欠账待人批（lab CT：nextjs/springboot/react/vue 落后 1 commit、aspnetcore 落后 8 vs shared ec07ab2）",
+    "CHANGELOG [Unreleased] 终审修复波条目（sibling 指针→saasp 05c049c）"
   ],
-  "next": [
-    "E2E_TEST_PASSWORD secret 已灌 dev123456；后续新前端仓 env 写盘对照 .env.example 全键集"
+  "next": "等人裁合并菜单三选一（1 本地 merge → master / 2 push+PR / 3 保留分支）；人批项=①CT gen-shared regen 波②残留策略定夺③saasp-fastapi _tmp_rmi_check.py 残稿处置",
+  "open_questions": [
+    "feat/ui-review-batch1 去向（merge/push/keep）待人裁",
+    "push 由人裁（批①全部提交未推）",
+    "CT §3 staleness 欠账已销案（2026-12-22 收账波 10 仓零 diff 补账）；残余 CT L5 红=trace.json unit 模式 vs require_live=true（早于本批），修复须 live 四后端链 CONTRACT_TARGETS=… vitest，待人裁是否开跑",
+    "saasp-fastapi _tmp_rmi_check.py 残稿处置待人裁"
   ],
-  "open_questions": [],
   "dont": [
-    "CI 写前端 env 必含 VITE_SAAS_CLIENT_ID；workflow 无 push 触发面（tags/schedule/dispatch）"
+    "跑本仓 gate 前调用方须 export SEED_DB_ALLOW_DEV=yes（gate 通用通道不注入）；起服 DB 必须对 lab_dev——5201 残留可能是 lab_test（angular gate 预热遗留），先 curl /api/health 验 db 字段",
+    "tour 单测试函数必带 test.setTimeout(600_000)，config 60s 连 goto 掐断",
+    "四 URL 必须 localhost: 形（127 形=CORS 静默拒）；bash /dev/tcp 探活在沙箱假阴性，用 curl",
+    "本仓在 ALL_EXCLUSIONS（人裁 5.30/5.109）：--all 不期待本仓绿",
+    "共享 saas_test 残留指纹：红集合随跑序漂移=残留疑点，先重灌（shared scripts/seed-db.mjs）再复跑定性——门串行只防并发不防残留（gate-ops-ledger 2026-12-22）",
+    "僵尸 vite 指纹：残留 node 持口 LISTEN 不 accept → 起服漂端口，须 Get-NetTCPConnection -State Listen 清全家重启"
   ],
-  "last_gate_passed_at": "2026-12-14"
+  "last_gate_passed_at": "2026-12-22（gate exit 0）"
 }

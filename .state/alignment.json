@@ -142,9 +142,9 @@
       ],
       "tests": [
         "tests/receipt-crud.spec.ts::AC-1 委托书列表渲染 seed 行 M95.F02.I04 覆盖 M03.F01.I01",
-        "tests/receipt-crud.spec.ts::AC-2 创建委托书：行出现 M95.F02.I04 覆盖 M03.F01.I02",
-        "tests/receipt-crud.spec.ts::AC-3 编辑委托书：委托书编号变更落行 M95.F02.I04 覆盖 M03.F01.I03",
-        "tests/receipt-crud.spec.ts::AC-4 删除委托书：确认后行消失 M95.F02.I04 覆盖 M03.F01.I03"
+        "tests/receipt-crud.spec.ts::AC-2 创建委托书：行出现 M95.F02.I04 覆盖 M03.F01.I03",
+        "tests/receipt-crud.spec.ts::AC-3 编辑委托书：委托书编号变更落行 M95.F02.I04 覆盖 M03.F01.I04",
+        "tests/receipt-crud.spec.ts::AC-4 删除委托书：确认后行消失 M95.F02.I04 覆盖 M03.F01.I05"
       ],
       "entry": []
     },
